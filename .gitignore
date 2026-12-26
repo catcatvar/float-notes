@@ -1,0 +1,10 @@
+node_modules/
+out/
+release/
+.vite/
+.e2e-tmp/
+.build-cache/
+.build-tmp/
+*.log
+.DS_Store
+Thumbs.db
