@@ -44,6 +44,7 @@ export function CollapsedView({ now }: { now: number }): React.JSX.Element {
         title="展开便签"
         aria-label="展开便签"
         data-testid="expand-button"
+        data-lock-interactive="true"
       >
         <ChevronDown size={17} strokeWidth={2.2} />
       </button>

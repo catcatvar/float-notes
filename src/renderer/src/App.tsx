@@ -25,6 +25,7 @@ import { CollapsedView } from './components/CollapsedView'
 import { ConfirmDialog } from './components/ConfirmDialog'
 import { EmptyState } from './components/EmptyState'
 import { ProgressRing } from './components/ProgressRing'
+import { ResizeHandles } from './components/ResizeHandles'
 import { SettingsSheet } from './components/SettingsSheet'
 import { TitleBar } from './components/TitleBar'
 import { Toast } from './components/Toast'
@@ -155,6 +156,41 @@ export default function App(): React.JSX.Element {
     window.addEventListener('focus', onFocus)
     return () => window.removeEventListener('focus', onFocus)
   }, [refresh])
+
+  useEffect(() => {
+    if (!windowState.locked) {
+      window.floatNotes.setLockInteractive(false)
+      return
+    }
+    let active = false
+    const isInteractive = (target: EventTarget | null): boolean =>
+      target instanceof Element && target.closest('[data-lock-interactive="true"]') !== null
+    const setActive = (next: boolean): void => {
+      if (next === active) return
+      active = next
+      window.floatNotes.setLockInteractive(next)
+    }
+    const onMouseMove = (event: MouseEvent): void => setActive(isInteractive(event.target))
+    const onMouseOut = (event: MouseEvent): void => {
+      if (!event.relatedTarget) setActive(false)
+    }
+    const onLeave = (): void => setActive(false)
+    window.addEventListener('mousemove', onMouseMove, true)
+    window.addEventListener('mouseout', onMouseOut, true)
+    window.addEventListener('blur', onLeave)
+    // Locking is usually triggered by clicking the lock button, so the pointer
+    // is already over a control. Keep that control usable without moving first.
+    const alreadyHovered = Array.from(document.querySelectorAll(':hover')).some(
+      (element) => element.closest('[data-lock-interactive="true"]') !== null
+    )
+    setActive(alreadyHovered)
+    return () => {
+      window.removeEventListener('mousemove', onMouseMove, true)
+      window.removeEventListener('mouseout', onMouseOut, true)
+      window.removeEventListener('blur', onLeave)
+      window.floatNotes.setLockInteractive(false)
+    }
+  }, [windowState.locked])
 
   useEffect(() => {
     if (windowState.mode === 'collapsed') {
@@ -638,6 +674,10 @@ export default function App(): React.JSX.Element {
           )}
           {settingsOpen && <SettingsSheet onClose={() => setSettingsOpen(false)} />}
         </main>
+      )}
+
+      {windowState.mode === 'expanded' && (
+        <ResizeHandles disabled={windowState.locked || settingsOpen || Boolean(editingId) || confirmAction !== null} />
       )}
 
       {confirmAction && (

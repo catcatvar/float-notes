@@ -1076,7 +1076,7 @@ button:disabled {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 0 12px 4px 18px;
+  padding: 0 22px 4px 18px;
 }
 
 .footer-status {
@@ -1971,6 +1971,140 @@ button:disabled {
 [data-theme="night"] .select-input option {
   background: #242a32;
   color: #f4eee4;
+}
+
+/* Window resize handles ---------------------------------------------------- */
+
+.resize-handles {
+  position: absolute;
+  inset: 0;
+  z-index: 70;
+  pointer-events: none;
+}
+
+.resize-handle {
+  position: absolute;
+  pointer-events: auto;
+  touch-action: none;
+  -webkit-app-region: no-drag;
+  background: transparent;
+}
+
+.resize-handles.is-disabled .resize-handle {
+  pointer-events: none;
+}
+
+.resize-handle--n,
+.resize-handle--s {
+  left: 16px;
+  right: 16px;
+  height: 5px;
+  cursor: ns-resize;
+}
+
+.resize-handle--n {
+  top: 0;
+}
+
+.resize-handle--s {
+  bottom: 0;
+}
+
+.resize-handle--e,
+.resize-handle--w {
+  top: 16px;
+  bottom: 16px;
+  width: 5px;
+  cursor: ew-resize;
+}
+
+.resize-handle--e {
+  right: 0;
+}
+
+.resize-handle--w {
+  left: 0;
+}
+
+.resize-handle--ne,
+.resize-handle--nw,
+.resize-handle--se,
+.resize-handle--sw {
+  width: 15px;
+  height: 15px;
+}
+
+.resize-handle--ne {
+  top: 0;
+  right: 0;
+  cursor: nesw-resize;
+}
+
+.resize-handle--nw {
+  top: 0;
+  left: 0;
+  cursor: nwse-resize;
+}
+
+.resize-handle--se {
+  right: 0;
+  bottom: 0;
+  cursor: nwse-resize;
+}
+
+.resize-handle--sw {
+  left: 0;
+  bottom: 0;
+  cursor: nesw-resize;
+}
+
+.resize-grip {
+  position: absolute;
+  right: 10px;
+  bottom: 7px;
+  width: 12px;
+  height: 12px;
+  opacity: 0.58;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    135deg,
+    transparent 0 3px,
+    var(--muted) 3px 4px
+  );
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+  transition: opacity 0.16s ease;
+}
+
+.resize-handles.is-disabled .resize-grip {
+  opacity: 0;
+}
+
+html[data-resize-direction="n"],
+html[data-resize-direction="s"],
+html[data-resize-direction="n"] *,
+html[data-resize-direction="s"] * {
+  cursor: ns-resize !important;
+}
+
+html[data-resize-direction="e"],
+html[data-resize-direction="w"],
+html[data-resize-direction="e"] *,
+html[data-resize-direction="w"] * {
+  cursor: ew-resize !important;
+}
+
+html[data-resize-direction="ne"],
+html[data-resize-direction="sw"],
+html[data-resize-direction="ne"] *,
+html[data-resize-direction="sw"] * {
+  cursor: nesw-resize !important;
+}
+
+html[data-resize-direction="nw"],
+html[data-resize-direction="se"],
+html[data-resize-direction="nw"] *,
+html[data-resize-direction="se"] * {
+  cursor: nwse-resize !important;
 }
 
 .settings-row--column .select-input,

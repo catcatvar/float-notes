@@ -81,6 +81,17 @@ async function waitForCount(page, expected, timeout = 8000) {
   )
 }
 
+async function waitForBounds(app, predicate, timeout = 6000) {
+  const started = Date.now()
+  let bounds = null
+  while (Date.now() - started < timeout) {
+    bounds = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].getBounds())
+    if (predicate(bounds)) return bounds
+    await new Promise((resolve) => setTimeout(resolve, 60))
+  }
+  throw new Error(`Window bounds did not reach the expected size: ${JSON.stringify(bounds)}`)
+}
+
 function shot(name) {
   return path.join(screenshotsDir, name)
 }
@@ -251,6 +262,27 @@ assert.equal(bounds.width, 404)
 assert.equal(bounds.height, 668)
 console.log('9. collapse capsule and expand restore work')
 
+// Drag the visible bottom-right grip to resize the window --------------------
+const seHandle = page.getByTestId('resize-handle-se')
+let seBox = await seHandle.boundingBox()
+assert.ok(seBox, 'bottom-right resize handle should be visible')
+const startX = seBox.x + seBox.width / 2
+const startY = seBox.y + seBox.height / 2
+await page.mouse.move(startX, startY)
+await page.mouse.down()
+await page.mouse.move(startX + 32, startY + 27, { steps: 6 })
+await page.waitForTimeout(120)
+await page.mouse.move(startX + 62, startY + 57, { steps: 6 })
+await page.waitForTimeout(120)
+await page.mouse.move(startX + 82, startY + 67, { steps: 6 })
+await page.mouse.up()
+bounds = await waitForBounds(app, (next) => next.width >= 450 && next.height >= 728)
+assert.ok(bounds.width >= 450 && bounds.height >= 728)
+assert.equal(await page.evaluate(() => document.documentElement.hasAttribute('data-resize-direction')), false)
+seBox = await page.getByTestId('resize-handle-se').boundingBox()
+assert.ok(seBox && seBox.width === 15 && seBox.height === 15)
+console.log(`9a. dragging the bottom-right handle resized the window to ${bounds.width}x${bounds.height}`)
+
 // Pin and lock -------------------------------------------------------------
 const pin = page.getByTestId('pin-button')
 assert.equal(await pin.getAttribute('aria-pressed'), 'true')
@@ -264,9 +296,28 @@ assert.equal(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindo
 const lock = page.getByTestId('lock-button')
 await lock.click()
 await page.waitForFunction(() => document.querySelector('[data-testid="lock-button"]')?.getAttribute('aria-pressed') === 'true')
-await page.evaluate(() => window.floatNotes.setLocked(false))
+// Unlock through the page button itself, then lock again and use the page to
+// collapse, expand and finally unlock once more.
+await page.mouse.move(8, 300)
+await page.waitForTimeout(80)
+await lock.click()
 await page.waitForFunction(() => document.querySelector('[data-testid="lock-button"]')?.getAttribute('aria-pressed') === 'false')
-console.log('10. pin and lock state round-trip works')
+await lock.click()
+await page.waitForFunction(() => document.querySelector('[data-testid="lock-button"]')?.getAttribute('aria-pressed') === 'true')
+await page.getByTestId('collapse-button').click()
+await page.getByTestId('collapsed-view').waitFor({ state: 'visible' })
+let lockState = await page.evaluate(() => window.floatNotes.bootstrap())
+assert.equal(lockState.window.locked, true)
+assert.equal(lockState.window.mode, 'collapsed')
+await page.getByTestId('expand-button').click()
+await page.getByTestId('note-card').waitFor({ state: 'visible' })
+lockState = await page.evaluate(() => window.floatNotes.bootstrap())
+assert.equal(lockState.window.locked, true)
+assert.equal(lockState.window.mode, 'expanded')
+await page.getByTestId('lock-button').click()
+await page.waitForFunction(() => document.querySelector('[data-testid="lock-button"]')?.getAttribute('aria-pressed') === 'false')
+await page.waitForTimeout(350)
+console.log('10. pin and lock state round-trip works; page unlock, collapse and expand while locked work')
 
 // Trash: delete, restore, delete, purge ------------------------------------
 newItem = page.locator('[data-testid="todo-item"]', { hasText: 'E2E 新增待办' })
@@ -316,6 +367,8 @@ const second = await launch()
 await waitForCount(second.page, 4)
 assert.equal(await second.page.locator('[data-testid="todo-item"]', { hasText: '重启后还在' }).count(), 1)
 assert.equal(await second.page.evaluate(() => document.documentElement.dataset.theme), 'mint')
+const restoredBounds = await second.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].getBounds())
+assert.ok(restoredBounds.width >= 450 && restoredBounds.height >= 728, 'resized window dimensions should survive restart')
 const persistedSettings = await second.page.evaluate(() => window.floatNotes.bootstrap())
 assert.equal(persistedSettings.settings.opacity, 65)
 const persistedOpacity = await second.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].getOpacity())

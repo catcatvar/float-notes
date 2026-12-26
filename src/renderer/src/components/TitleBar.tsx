@@ -49,7 +49,7 @@ export function TitleBar(): React.JSX.Element {
         <span className="brand-name">浮光便签</span>
         <span className="brand-sub">把小事放在手边</span>
       </div>
-      <div className="window-controls">
+      <div className="window-controls" data-lock-interactive="true">
         <button
           type="button"
           className={`icon-btn ${settings.alwaysOnTop ? 'is-active' : ''}`}

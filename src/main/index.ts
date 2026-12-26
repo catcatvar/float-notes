@@ -16,20 +16,22 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { NotesDatabase, type ReminderCandidate } from './database'
 import {
+  RESIZE_DIRECTIONS,
   WINDOW_OPACITY_MAX,
   WINDOW_OPACITY_MIN,
-  type
-  BackupResult,
-  BootstrapData,
-  FileActionResult,
-  ImportResult,
-  PreferencesResult,
-  ReminderEvent,
-  TodoInput,
-  TodoPatch,
-  UserSettings,
-  WindowMode,
-  WindowState
+  type BackupResult,
+  type BootstrapData,
+  type FileActionResult,
+  type ImportResult,
+  type PreferencesResult,
+  type ReminderEvent,
+  type ResizeDirection,
+  type TodoInput,
+  type TodoPatch,
+  type UserSettings,
+  type WindowBounds,
+  type WindowMode,
+  type WindowState
 } from '../shared/types'
 
 const APP_ID = 'com.floatnotes.app'
@@ -65,6 +67,9 @@ let reminderTimer: NodeJS.Timeout | null = null
 let checkingReminders = false
 let suppressBoundsUntil = 0
 let boundsSaveTimer: NodeJS.Timeout | null = null
+let resizeStartBounds: WindowBounds | null = null
+let resizeDirection: ResizeDirection | null = null
+let lockInteractive = false
 let lastTrayClickAt = 0
 const liveNotifications = new Set<Notification>()
 
@@ -240,6 +245,8 @@ function setWindowMode(nextMode: WindowMode): WindowState {
     emitWindowState()
     return getWindowState()
   }
+  resizeStartBounds = null
+  resizeDirection = null
 
   const oldMode = currentMode
   const oldBounds = mainWindow.getBounds()
@@ -317,7 +324,10 @@ function hideWindow(): void {
 function setLocked(value: boolean): WindowState {
   if (!mainWindow || mainWindow.isDestroyed()) return getWindowState()
   locked = Boolean(value)
+  lockInteractive = false
   if (locked) {
+    resizeStartBounds = null
+    resizeDirection = null
     mainWindow.setIgnoreMouseEvents(true, { forward: true })
   } else {
     mainWindow.setIgnoreMouseEvents(false)
@@ -327,10 +337,26 @@ function setLocked(value: boolean): WindowState {
   return getWindowState()
 }
 
+function setLockInteractive(active: boolean): void {
+  if (!mainWindow || mainWindow.isDestroyed() || !locked) {
+    lockInteractive = false
+    return
+  }
+  const next = Boolean(active)
+  if (next === lockInteractive) return
+  lockInteractive = next
+  if (next) {
+    mainWindow.setIgnoreMouseEvents(false)
+  } else {
+    mainWindow.setIgnoreMouseEvents(true, { forward: true })
+  }
+}
+
 function showAndUnlockFocus(): void {
   if (!mainWindow || mainWindow.isDestroyed()) return
   if (locked) {
     locked = false
+    lockInteractive = false
     mainWindow.setIgnoreMouseEvents(false)
   }
   showWindow()
@@ -349,6 +375,77 @@ function applyWindowOpacity(opacity: number): void {
   if (!mainWindow || mainWindow.isDestroyed()) return
   const safeOpacity = Math.min(WINDOW_OPACITY_MAX, Math.max(WINDOW_OPACITY_MIN, Math.round(opacity)))
   mainWindow.setOpacity(safeOpacity / 100)
+}
+
+function isResizeDirection(value: unknown): value is ResizeDirection {
+  return typeof value === 'string' && (RESIZE_DIRECTIONS as readonly string[]).includes(value)
+}
+
+function computeResizeBounds(
+  start: WindowBounds,
+  direction: ResizeDirection,
+  dx: number,
+  dy: number
+): WindowBounds {
+  const area = screen.getDisplayMatching(start).workArea
+  let width = start.width
+  let height = start.height
+  if (direction.includes('e')) width = start.width + dx
+  if (direction.includes('w')) width = start.width - dx
+  if (direction.includes('s')) height = start.height + dy
+  if (direction.includes('n')) height = start.height - dy
+
+  const maxWidth = Math.max(MIN_EXPANDED_WIDTH, Math.min(MAX_EXPANDED_WIDTH, area.width))
+  const maxHeight = Math.max(MIN_EXPANDED_HEIGHT, Math.min(MAX_EXPANDED_HEIGHT, area.height))
+  width = clamp(Math.round(width), MIN_EXPANDED_WIDTH, maxWidth)
+  height = clamp(Math.round(height), MIN_EXPANDED_HEIGHT, maxHeight)
+
+  // Anchor the edge opposite to the drag so the window grows/shrinks predictably.
+  let x = direction.includes('w') ? start.x + start.width - width : start.x
+  let y = direction.includes('n') ? start.y + start.height - height : start.y
+  x = clamp(Math.round(x), area.x, area.x + Math.max(0, area.width - width))
+  y = clamp(Math.round(y), area.y, area.y + Math.max(0, area.height - height))
+  return { x, y, width, height }
+}
+
+function beginWindowResize(direction: unknown): WindowBounds | null {
+  if (
+    !mainWindow ||
+    mainWindow.isDestroyed() ||
+    currentMode !== 'expanded' ||
+    locked ||
+    !isResizeDirection(direction)
+  ) {
+    return null
+  }
+  resizeDirection = direction
+  resizeStartBounds = mainWindow.getBounds()
+  return { ...resizeStartBounds }
+}
+
+function resizeWindowBy(dx: unknown, dy: unknown): WindowBounds | null {
+  if (
+    !mainWindow ||
+    mainWindow.isDestroyed() ||
+    currentMode !== 'expanded' ||
+    locked ||
+    !resizeStartBounds ||
+    !resizeDirection
+  ) {
+    return null
+  }
+  if (typeof dx !== 'number' || typeof dy !== 'number' || !Number.isFinite(dx) || !Number.isFinite(dy)) {
+    return null
+  }
+  const next = computeResizeBounds(resizeStartBounds, resizeDirection, dx, dy)
+  mainWindow.setBounds(next)
+  return next
+}
+
+function endWindowResize(): void {
+  resizeStartBounds = null
+  resizeDirection = null
+  scheduleBoundsSave()
 }
 
 function handleGlobalShortcut(): void {
@@ -728,6 +825,10 @@ function registerIpc(): void {
 
   ipcMain.handle('window:setAlwaysOnTop', (_event, value: boolean) => setAlwaysOnTop(Boolean(value)))
   ipcMain.handle('window:setLocked', (_event, value: boolean) => setLocked(Boolean(value)))
+  ipcMain.on('window:setLockInteractive', (_event, value: boolean) => setLockInteractive(Boolean(value)))
+  ipcMain.handle('window:beginResize', (_event, direction: unknown) => beginWindowResize(direction))
+  ipcMain.handle('window:resizeBy', (_event, dx: unknown, dy: unknown) => resizeWindowBy(dx, dy))
+  ipcMain.handle('window:endResize', () => endWindowResize())
   ipcMain.handle('window:collapse', () => setWindowMode('collapsed'))
   ipcMain.handle('window:expand', () => setWindowMode('expanded'))
   ipcMain.handle('window:hide', () => hideWindow())

@@ -17,6 +17,15 @@ export type Priority = 0 | 1 | 2
 export type TodoStatus = 'open' | 'done'
 export type ReminderStatus = 'none' | 'pending' | 'sent'
 export type WindowMode = 'expanded' | 'collapsed'
+export const RESIZE_DIRECTIONS = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'] as const
+export type ResizeDirection = (typeof RESIZE_DIRECTIONS)[number]
+
+export interface WindowBounds {
+  x: number
+  y: number
+  width: number
+  height: number
+}
 
 export interface Tag {
   id: string
@@ -133,6 +142,8 @@ export interface FloatNotesApi {
   reorderTodos: (ids: string[]) => Promise<Todo[]>
   setAlwaysOnTop: (value: boolean) => Promise<WindowState>
   setLocked: (value: boolean) => Promise<WindowState>
+  /** While locked, tell the main process when the pointer is over an interactive control. */
+  setLockInteractive: (active: boolean) => void
   setPreferences: (
     patch: Partial<Pick<UserSettings, 'theme' | 'launchAtLogin' | 'shortcut' | 'opacity'>>
   ) => Promise<PreferencesResult>
@@ -144,6 +155,9 @@ export interface FloatNotesApi {
   expandWindow: () => Promise<WindowState>
   hideWindow: () => Promise<void>
   showWindow: () => Promise<WindowState>
+  beginWindowResize: (direction: ResizeDirection) => Promise<WindowBounds | null>
+  resizeWindowBy: (dx: number, dy: number) => Promise<WindowBounds | null>
+  endWindowResize: () => Promise<void>
   onWindowState: (callback: (state: WindowState) => void) => () => void
   onFocusTodo: (callback: (id: string) => void) => () => void
   onQuickAdd: (callback: () => void) => () => void
