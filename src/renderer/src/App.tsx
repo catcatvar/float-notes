@@ -158,6 +158,14 @@ export default function App(): React.JSX.Element {
   }, [refresh])
 
   useEffect(() => {
+    // In mouse-locked mode only the explicit unlock/collapse controls should
+    // receive hover. Disabling pointer hit-testing for the rest of the frame
+    // keeps todo rows, buttons, tags and toasts completely still.
+    document.documentElement.toggleAttribute('data-mouse-locked', windowState.locked)
+    return () => document.documentElement.removeAttribute('data-mouse-locked')
+  }, [windowState.locked])
+
+  useEffect(() => {
     if (!windowState.locked) {
       window.floatNotes.setLockInteractive(false)
       return

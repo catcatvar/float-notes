@@ -296,6 +296,25 @@ assert.equal(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindo
 const lock = page.getByTestId('lock-button')
 await lock.click()
 await page.waitForFunction(() => document.querySelector('[data-testid="lock-button"]')?.getAttribute('aria-pressed') === 'true')
+await page.waitForFunction(() => document.documentElement.hasAttribute('data-mouse-locked'))
+const firstTodo = page.locator('[data-testid="todo-item"]').first()
+const rowStyleBefore = await firstTodo.evaluate((element) => {
+  const style = getComputedStyle(element)
+  return { background: style.backgroundColor, border: style.borderColor, shadow: style.boxShadow }
+})
+const todoBox = await firstTodo.boundingBox()
+assert.ok(todoBox)
+await page.mouse.move(todoBox.x + todoBox.width / 2, todoBox.y + todoBox.height / 2)
+await page.waitForTimeout(220)
+assert.equal(await firstTodo.evaluate((element) => element.matches(':hover')), false)
+assert.deepEqual(
+  await firstTodo.evaluate((element) => {
+    const style = getComputedStyle(element)
+    return { background: style.backgroundColor, border: style.borderColor, shadow: style.boxShadow }
+  }),
+  rowStyleBefore
+)
+assert.equal(await page.locator('.window-controls').evaluate((element) => getComputedStyle(element).pointerEvents), 'auto')
 // Unlock through the page button itself, then lock again and use the page to
 // collapse, expand and finally unlock once more.
 await page.mouse.move(8, 300)

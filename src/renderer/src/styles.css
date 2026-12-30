@@ -195,6 +195,20 @@ button:disabled {
   padding: 0;
 }
 
+/* Mouse-locked: the window is click-through, so inner UI must not wake up on
+   forwarded hover events. Only the unlock/collapse controls stay interactive. */
+html[data-mouse-locked] .app-frame,
+html[data-mouse-locked] .app-frame .toast {
+  pointer-events: none;
+}
+
+html[data-mouse-locked] .window-controls,
+html[data-mouse-locked] .window-controls *,
+html[data-mouse-locked] .collapsed-expand,
+html[data-mouse-locked] .collapsed-expand * {
+  pointer-events: auto;
+}
+
 /* -------------------------------------------------------------------------- */
 /* Main card                                                                   */
 /* -------------------------------------------------------------------------- */
