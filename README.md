@@ -1,4 +1,4 @@
-# 浮光便签
+# 小虎斑便签
 
 常驻桌面的悬浮便签与待办小窗。把今天要做的小事放在手边，记下、完成、到点提醒。
 
@@ -8,9 +8,11 @@
 
 源码仓库：<https://github.com/catcatvar/float-notes>
 
-![浮光便签概览](docs/screenshots/01-overview-cream.png)
+![小虎斑便签概览](docs/screenshots/01-overview-cream.png)
 
-当前版本：**v0.1.3** · Windows 10/11 x64 · 本地单机
+当前版本：**v0.1.4** · Windows 10/11 x64 · 本地单机
+
+> v0.1.4 起项目更名为「小虎斑便签」；旧版「浮光便签」的数据会在首次启动时自动迁移，旧数据目录保留不删除。
 
 ## 已经实现
 
@@ -46,23 +48,23 @@
 
 ### 当前交付：便携版
 
-1. 解压 `FloatNotes-0.1.3-Portable.zip`
-2. 双击 **`启动浮光便签.cmd`**
+1. 解压 `XiaoHuBanNotes-0.1.4-Portable.zip`
+2. 双击 **`启动小虎斑便签.cmd`**
 3. 首次启动会自带 4 条上手示例，可以逐条完成或删除
 
 > **兼容性说明**
 >
 > 当前测试机是 Windows 11 IoT 企业版 LTSC（26100）。这台机器上官方 Electron 的 GPU 沙箱会导致应用直接闪退（退出码 `0x80000003`），只有带 `--no-sandbox` 才能正常启动。为此：
 >
-> - 便携版请通过 `启动浮光便签.cmd` 启动（它会给应用传入 `--no-sandbox`）；
+> - 便携版请通过 `启动小虎斑便签.cmd` 启动（它会给应用传入 `--no-sandbox`）；
 > - 打包版的开机自启注册项也会自动附带该参数；
 > - 应用仍保持 `contextIsolation`、关闭 `nodeIntegration`，并且只加载打包内的本地页面。
 >
-> 如果你的 Windows 环境不需要该兼容参数，也可以直接运行 `FloatNotes.exe`。
+> 如果你的 Windows 环境不需要该兼容参数，也可以直接运行 `XiaoHuBanNotes.exe`。
 
 > **安装版说明**
 >
-> 本版先交付已验证可运行的便携版。NSIS 安装包脚本仍在项目中，但本机静默安装验证未通过（安装器未写入目标目录，也与当前受限执行环境有关），因此 **v0.1.3 暂不提供安装包**，后续版本再单独验证。
+> 本版先交付已验证可运行的便携版。NSIS 安装包脚本仍在项目中，但本机静默安装验证未通过（安装器未写入目标目录，也与当前受限执行环境有关），因此 **v0.1.4 暂不提供安装包**，后续版本再单独验证。
 
 ## 快捷键与操作
 
@@ -78,17 +80,19 @@
 | 添加标签 | 输入新标签后回车，或点击已有标签建议 |
 | 收起小窗 | 标题栏「收起」按钮，或托盘菜单 |
 | 鼠标穿透解锁 | 按全局快捷键，或右键托盘 → 取消「鼠标穿透（锁定）」 |
-| 退出应用 | 右键托盘 → 退出浮光便签 |
+| 退出应用 | 右键托盘 → 退出小虎斑便签 |
 
 ## 数据存在哪里
 
 默认数据根目录：
 
 ```text
-%APPDATA%\FloatNotes\store
+%APPDATA%\小虎斑便签\store
 ├─ data\float-notes.sqlite      主数据库
 └─ backups\                     自动 / 手动备份（保留最近 7 份）
 ```
+
+> 从旧版「浮光便签」升级：首次启动会把旧的 `%APPDATA%\浮光便签\store` 复制到 `%APPDATA%\小虎斑便签\store`，旧目录保留作为备份；如果新目录已有数据则不会覆盖。数据库文件名、备份文件名和内部导入格式保持不变，旧备份仍可导入。
 
 设置里可以直接打开数据目录、立即备份、导出 JSON 和导入 JSON。
 
@@ -113,7 +117,7 @@ npm run dev
 npm install
 npm run dev        # 开发模式
 npm run typecheck  # TypeScript 类型检查
-npm test           # 数据层单元测试（13 个）
+npm test           # 数据层单元测试（14 个）
 npm run test:e2e   # Playwright 驱动真实 Electron 的端到端测试
 npm run build      # 构建 out/
 npm run dist:dir   # 免安装目录 release/win-unpacked
@@ -159,7 +163,7 @@ docs/screenshots/      UI 截图
 ## 已验证
 
 - `npm run typecheck` 通过
-- `npm test`：13 个数据层测试通过（含透明度默认值、持久化与越界钳制）
+- `npm test`：14 个数据层测试通过（含透明度默认值、持久化、越界钳制与旧品牌数据迁移）
 - `npm run test:e2e`：在真实 Electron 窗口中完成 12 组流程，并额外验证透明度、锁定态页面操作与拖动缩放：
   - 首次启动、快速新增、完成/撤销、编辑与优先级/标签/提醒
   - 提醒调度到点触发并打开对应待办
@@ -172,7 +176,7 @@ docs/screenshots/      UI 截图
   - 删除、回收站、恢复、彻底删除
   - 退出重启后数据与主题保留
 - `release/win-unpacked` 打包程序经启动器启动验证，窗口、数据写入与首启示例正常
-- 最终 `FloatNotes-0.1.3-Portable.zip` 已解压复测，启动器可正常拉起应用
+- 最终 `XiaoHuBanNotes-0.1.4-Portable.zip` 已解压复测，启动器可正常拉起应用
 
 ## 当前版本边界
 

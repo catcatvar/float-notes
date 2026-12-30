@@ -14,7 +14,7 @@ import {
 } from 'electron'
 import fs from 'node:fs'
 import path from 'node:path'
-import { NotesDatabase, type ReminderCandidate } from './database'
+import { NotesDatabase, migrateStoreDirectory, type ReminderCandidate } from './database'
 import {
   RESIZE_DIRECTIONS,
   WINDOW_OPACITY_MAX,
@@ -34,7 +34,7 @@ import {
   type WindowState
 } from '../shared/types'
 
-const APP_ID = 'com.floatnotes.app'
+const APP_ID = 'com.xiaohuban.notes'
 const DEFAULT_WIDTH = 404
 const DEFAULT_HEIGHT = 668
 const COLLAPSED_WIDTH = 286
@@ -45,7 +45,7 @@ const MAX_EXPANDED_WIDTH = 760
 const MAX_EXPANDED_HEIGHT = 1100
 const REMINDER_INTERVAL_MS = Math.max(400, Number(process.env.FLOAT_NOTES_REMINDER_INTERVAL_MS) || 15_000)
 
-app.setName('浮光便签')
+app.setName('小虎斑便签')
 if (process.env.FLOAT_NOTES_USER_DATA) {
   app.setPath('userData', process.env.FLOAT_NOTES_USER_DATA)
 }
@@ -75,6 +75,19 @@ const liveNotifications = new Set<Notification>()
 
 function getStoreRoot(): string {
   return process.env.FLOAT_NOTES_STORE_DIR || path.join(app.getPath('userData'), 'store')
+}
+
+function migrateLegacyStore(): void {
+  // Tests and development overrides use an isolated store; never mix real user data into it.
+  if (process.env.FLOAT_NOTES_STORE_DIR || process.env.FLOAT_NOTES_USER_DATA) return
+  const legacyStore = path.join(app.getPath('appData'), '浮光便签', 'store')
+  try {
+    if (migrateStoreDirectory(legacyStore, getStoreRoot())) {
+      console.log('Migrated legacy FloatNotes store to the new data directory.')
+    }
+  } catch (error) {
+    console.error('Failed to migrate legacy store:', error)
+  }
 }
 
 function iconPath(name: string): string {
@@ -537,7 +550,7 @@ function refreshTrayMenu(): void {
         }
       },
       {
-        label: '退出浮光便签',
+    label: '退出小虎斑便签',
         click: () => {
           isQuitting = true
           app.quit()
@@ -545,7 +558,7 @@ function refreshTrayMenu(): void {
       }
     ])
     tray.setContextMenu(menu)
-    tray.setToolTip(`浮光便签${settings.alwaysOnTop ? ' · 已置顶' : ''}${locked ? ' · 鼠标已穿透' : ''}`)
+    tray.setToolTip(`小虎斑便签${settings.alwaysOnTop ? ' · 已置顶' : ''}${locked ? ' · 鼠标已穿透' : ''}`)
   } catch {
     // The tray is optional; never let it crash the app.
   }
@@ -646,7 +659,7 @@ function showReminderNotification(candidate: ReminderCandidate): void {
   try {
     if (Notification.isSupported()) {
       const notification = new Notification({
-        title: '浮光便签 · 待办提醒',
+        title: '小虎斑便签 · 待办提醒',
         body: candidate.content,
         icon: iconPath('icon.ico'),
         timeoutType: 'default'
@@ -727,7 +740,7 @@ function createWindow(): void {
     fullscreenable: false,
     skipTaskbar: true,
     autoHideMenuBar: true,
-    title: '浮光便签',
+    title: '小虎斑便签',
     icon: iconPath('icon.ico'),
     webPreferences: {
       preload: path.join(__dirname, '../preload/index.js'),
@@ -876,9 +889,9 @@ function registerIpc(): void {
   ipcMain.handle('app:exportData', async (): Promise<FileActionResult> => {
     try {
       const db = getDb()
-      const defaultName = `浮光便签-备份-${new Date().toISOString().slice(0, 10)}.json`
+      const defaultName = `小虎斑便签-备份-${new Date().toISOString().slice(0, 10)}.json`
       const options = {
-        title: '导出浮光便签数据',
+        title: '导出小虎斑便签数据',
         defaultPath: path.join(app.getPath('documents'), defaultName),
         filters: [{ name: 'JSON 备份', extensions: ['json'] }]
       }
@@ -897,7 +910,7 @@ function registerIpc(): void {
     try {
       const db = getDb()
       const options = {
-        title: '导入浮光便签数据',
+        title: '导入小虎斑便签数据',
         properties: ['openFile' as const],
         filters: [{ name: 'JSON 备份', extensions: ['json'] }]
       }
@@ -939,6 +952,7 @@ if (gotSingleInstanceLock) {
 
   app.whenReady().then(async () => {
     try {
+      migrateLegacyStore()
       database = new NotesDatabase(getStoreRoot())
       await database.init()
       const settings = database.getSettings()
@@ -953,8 +967,8 @@ if (gotSingleInstanceLock) {
       powerMonitor.on('resume', () => checkReminders())
       powerMonitor.on('unlock-screen', () => checkReminders())
     } catch (error) {
-      console.error('Failed to start FloatNotes:', error)
-      dialog.showErrorBox('浮光便签启动失败', errorMessage(error))
+      console.error('Failed to start XiaoHuBanNotes:', error)
+      dialog.showErrorBox('小虎斑便签启动失败', errorMessage(error))
       app.quit()
     }
   })

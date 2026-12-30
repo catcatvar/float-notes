@@ -257,7 +257,7 @@ export function TodoEditor({ todo, onClose, onDelete }: TodoEditorProps): React.
                   </button>
                 ))}
               </div>
-              <p className="field-hint">到点会通过系统通知提醒你；请让浮光便签保持托盘运行。</p>
+              <p className="field-hint">到点会通过系统通知提醒你；请让小虎斑便签保持托盘运行。</p>
             </div>
 
             <div className="field">

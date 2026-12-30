@@ -192,7 +192,7 @@ console.log('6. search filters by tag and clears')
 // Done tab ------------------------------------------------------------------
 await page.getByTestId('tab-done').click()
 await waitForCount(page, 1)
-assert.match(await page.locator('[data-testid="todo-item"]').innerText(), /欢迎使用浮光便签/)
+assert.match(await page.locator('[data-testid="todo-item"]').innerText(), /欢迎使用小虎斑便签/)
 await page.getByTestId('tab-all').click()
 await waitForCount(page, 4)
 console.log('7. view tabs work')

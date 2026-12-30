@@ -46,7 +46,7 @@ export function TitleBar(): React.JSX.Element {
     <header className="titlebar">
       <div className="brand">
         <BrandMark size="sm" />
-        <span className="brand-name">浮光便签</span>
+        <span className="brand-name">小虎斑便签</span>
         <span className="brand-sub">把小事放在手边</span>
       </div>
       <div className="window-controls" data-lock-interactive="true">

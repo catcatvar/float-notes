@@ -440,7 +440,7 @@ export function SettingsSheet({ onClose }: SettingsSheetProps): React.JSX.Elemen
 
           <div className="about-line">
             <ShieldCheck size={13} />
-            <span>浮光便签 v{appInfo?.version ?? '0.1.0'} · 所有数据只保存在这台电脑</span>
+            <span>小虎斑便签 v{appInfo?.version ?? '0.1.0'} · 所有数据只保存在这台电脑</span>
           </div>
         </div>
       </section>

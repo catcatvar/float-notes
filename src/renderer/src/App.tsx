@@ -458,7 +458,7 @@ export default function App(): React.JSX.Element {
             </>
           ) : (
             <>
-              <div className="boot-title">浮光便签</div>
+              <div className="boot-title">小虎斑便签</div>
               <div className="boot-sub">正在整理手边的小事…</div>
               <LoaderCircle size={18} className="spin boot-spinner" />
             </>

@@ -1,6 +1,6 @@
-appId: com.floatnotes.app
-productName: 浮光便签
-copyright: Copyright © 2026 FloatNotes
+appId: com.xiaohuban.notes
+productName: 小虎斑便签
+copyright: Copyright © 2026 小虎斑便签 contributors
 directories:
   buildResources: build
   output: release
@@ -17,18 +17,18 @@ extraResources:
       - "**/*"
 extraFiles:
   - from: resources/launcher.cmd
-    to: 启动浮光便签.cmd
+    to: 启动小虎斑便签.cmd
 npmRebuild: false
 nodeGypRebuild: false
 buildDependenciesFromSource: false
 win:
-  executableName: FloatNotes
+  executableName: XiaoHuBanNotes
   target:
     - target: nsis
       arch:
         - x64
   icon: build/icon.ico
-  artifactName: FloatNotes-${version}-Setup.${ext}
+  artifactName: XiaoHuBanNotes-${version}-Setup.${ext}
   requestedExecutionLevel: asInvoker
 nsis:
   include: build/installer.nsh
@@ -37,7 +37,7 @@ nsis:
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: true
   createStartMenuShortcut: true
-  shortcutName: 浮光便签
-  uninstallDisplayName: 浮光便签
+  shortcutName: 小虎斑便签
+  uninstallDisplayName: 小虎斑便签
   deleteAppDataOnUninstall: false
   runAfterFinish: true

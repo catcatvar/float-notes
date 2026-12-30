@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { NotesDatabase } from '../src/main/database'
+import { NotesDatabase, migrateStoreDirectory } from '../src/main/database'
 
 const TEST_ROOT = process.env.FLOAT_NOTES_TEST_ROOT || path.join(os.tmpdir(), 'float-notes-tests')
 let db: NotesDatabase
@@ -189,7 +189,7 @@ describe('NotesDatabase', () => {
 
     const countBeforeBadImport = db.listTodos().length
     expect(() => db.importSnapshot({ format: 'wrong', version: 1, todos: [] })).toThrow('格式不匹配')
-    expect(() => db.importSnapshot(null)).toThrow('不是有效的浮光便签备份')
+    expect(() => db.importSnapshot(null)).toThrow('不是有效的小虎斑便签备份')
     expect(db.listTodos()).toHaveLength(countBeforeBadImport)
   })
 
@@ -213,5 +213,22 @@ describe('NotesDatabase', () => {
     expect(found.content).toBe('重启之后还在')
     expect(found.tags[0].name).toBe('持久化')
     reopened.close()
+  })
+
+  it('旧品牌数据目录可以迁移到新目录且不覆盖已有数据', () => {
+    const legacy = path.join(dir, 'legacy-store')
+    const target = path.join(dir, 'new-store')
+    fs.mkdirSync(path.join(legacy, 'data'), { recursive: true })
+    fs.mkdirSync(path.join(legacy, 'backups'), { recursive: true })
+    fs.writeFileSync(path.join(legacy, 'data', 'db.bin'), 'legacy-db')
+    fs.writeFileSync(path.join(legacy, 'backups', 'b.sqlite'), 'backup')
+    expect(migrateStoreDirectory(legacy, target)).toBe(true)
+    expect(fs.readFileSync(path.join(target, 'data', 'db.bin'), 'utf8')).toBe('legacy-db')
+    expect(fs.existsSync(path.join(target, 'backups', 'b.sqlite'))).toBe(true)
+
+    fs.writeFileSync(path.join(target, 'data', 'db.bin'), 'new-db')
+    expect(migrateStoreDirectory(legacy, target)).toBe(false)
+    expect(fs.readFileSync(path.join(target, 'data', 'db.bin'), 'utf8')).toBe('new-db')
+    expect(migrateStoreDirectory(path.join(dir, 'missing-store'), path.join(dir, 'unused'))).toBe(false)
   })
 })

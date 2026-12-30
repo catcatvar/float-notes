@@ -32,6 +32,30 @@ const DEFAULT_SETTINGS: UserSettings = {
 const MAX_BACKUPS = 7
 const DEFAULT_NOTE_ID = 'inbox'
 
+/**
+ * Copy a store from a previous brand name to the new userData directory.
+ * The copy is staged first so an interrupted migration never leaves a partial
+ * store at the destination. Existing destination data is never overwritten.
+ */
+export function migrateStoreDirectory(legacyStoreDir: string, newStoreDir: string): boolean {
+  if (fs.existsSync(newStoreDir) || !fs.existsSync(legacyStoreDir)) return false
+  const staging = `${newStoreDir}.migrating`
+  try {
+    fs.rmSync(staging, { recursive: true, force: true })
+    fs.mkdirSync(path.dirname(newStoreDir), { recursive: true })
+    fs.cpSync(legacyStoreDir, staging, { recursive: true, force: true })
+    fs.renameSync(staging, newStoreDir)
+    return true
+  } catch (error) {
+    try {
+      fs.rmSync(staging, { recursive: true, force: true })
+    } catch {
+      // Best-effort cleanup; the original legacy store is untouched.
+    }
+    throw error
+  }
+}
+
 interface TodoRow {
   id: string
   note_id: string
@@ -306,7 +330,7 @@ export class NotesDatabase {
       },
       {
         content: '点开铅笔，设置截止时间和提醒',
-        remark: '给待办设个时间，到点会通过系统通知提醒你。记得让浮光便签常驻托盘。',
+        remark: '给待办设个时间，到点会通过系统通知提醒你。记得让小虎斑便签常驻托盘。',
         priority: 1,
         status: 'open',
         dueOffsetHours: 3,
@@ -320,7 +344,7 @@ export class NotesDatabase {
         tags: ['上手']
       },
       {
-        content: '欢迎使用浮光便签',
+        content: '欢迎使用小虎斑便签',
         remark: '这是你的第一条已完成待办，可以点圆圈恢复。',
         priority: 0,
         status: 'done',
@@ -788,7 +812,7 @@ export class NotesDatabase {
   }
 
   importSnapshot(payload: unknown): void {
-    if (!payload || typeof payload !== 'object') throw new Error('导入文件不是有效的浮光便签备份')
+    if (!payload || typeof payload !== 'object') throw new Error('导入文件不是有效的小虎斑便签备份')
     const data = payload as Partial<ExportPayload>
     if (data.format !== 'float-notes-export' || data.version !== 1 || !Array.isArray(data.todos)) {
       throw new Error('导入文件格式不匹配或版本不受支持')
